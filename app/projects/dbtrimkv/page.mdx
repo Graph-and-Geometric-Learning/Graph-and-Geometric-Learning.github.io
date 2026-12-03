@@ -15,57 +15,35 @@ import { Authors, Badges } from '@/components/utils'
 
 ## TL;DR
 
-KV cache eviction is usually treated as lossy compression: you drop tokens to save memory and accept a small drop in accuracy. We argue that this framing is too pessimistic. In long contexts, the full cache is not the gold standard, because irrelevant tokens dilute attention away from the evidence the model needs. If you evict the right tokens, a smaller cache can match the full one, and sometimes beat it.
+KV cache eviction is usually treated as lossy compression. We show that in long contexts the full cache is not the gold standard: irrelevant tokens dilute attention, so evicting the right ones can match or beat it.
 
-**DBTrimKV** (Dynamic Budget TrimKV) learns a future-utility score for every cached token and ranks all tokens from all layers, heads and modalities under **one global memory budget**. On seven image and video reasoning benchmarks it reaches 103.7% of full-cache accuracy while keeping an average of 512 tokens per head, and it outperforms the full cache on multi-turn dialogue at every budget we tested.
+**DBTrimKV** learns a future-utility score for every cached token and ranks all tokens from all layers, heads and modalities under **one global memory budget**. It reaches 103.7% of full-cache accuracy on image and video reasoning with an average of 512 tokens per head.
 
-## Why the full cache is not always the best cache
+## Why the full cache is not always best
 
-Self-attention normalises over every token in the cache. At a given decoding step only a few tokens are useful for the next prediction, and the rest are distractors. Each distractor may get very little attention, but together they can take most of the softmax mass.
-
-We call the attention mass spent on distractors the **attention dilution** $\delta_t$. Two simple results describe how it behaves:
-
-- **Dilution is unavoidable in long contexts.** If many distractors have logits close to those of the useful tokens, $\delta_t$ goes to 1 as the number of distractors grows. The evidence is still in the cache, but the model can no longer focus on it.
-- **Preferential retention reduces dilution.** Any eviction rule that keeps useful tokens at a higher rate than distractors lowers $\delta_t$. Eviction then corrects attention instead of only approximating it.
-
-A multi-needle retrieval test shows the effect. Accuracy falls as the context grows, evicting 30% of the cache helps at every context length, and at 64k tokens the best accuracy is reached well below the full cache.
+Self-attention normalises over every cached token. Only a few are useful at each step, and the rest together can take most of the softmax mass. We call this **attention dilution** and show two things: it grows towards 1 as near-tie distractors accumulate, and any eviction rule that keeps useful tokens at a higher rate than distractors reduces it.
 
 ![Left: accuracy against context length. Right: accuracy against KV budget at 64k context. The full cache (Vanilla) is not the best setting.|scale=0.9](./assets/dilution.png)
 
 ## Which tokens are worth keeping?
 
-Attention scores are a poor guide for eviction because they depend on the current query. What eviction needs is a token's **future persistence**: how long it will keep being useful as decoding continues.
-
-We measured this directly. We ran Qwen3-VL-4B on long multimodal dialogues and tracked, for every head, how long each token keeps being selected by later queries. Most tokens fade quickly: only 13.8% are still attended (top-256) after 4,096 steps, and vision tokens fade as fast as text tokens. Survival also differs a lot from head to head. A few heads hold on to long-range tokens, and most do not.
+Eviction needs a token's future persistence, not its current attention. Under the full cache, most tokens fade quickly: only 13.8% are still attended (top-256) after 4,096 steps, and survival varies widely across heads. This supports the geometric retention score $\beta_i^{\,t-i}$ of [TrimKV](/projects/trimkv), which we also justify theoretically.
 
 ![Left: fraction of tokens still attended after L steps. Right: survival per layer and head.|scale=0.8](./assets/survival.png)
 
-This decay is what the retention score of [TrimKV](/projects/trimkv) models. Each token gets a learned score $\beta_i \in [0, 1]$, and its weight in attention decays as $\beta_i^{\,t-i}$. In this paper we show that the geometric form is well founded: under mild assumptions, the probability that a token stays useful for another $n$ steps is bounded by $A_i \beta_i^{\,n}$.
-
 ## DBTrimKV: one global budget
 
-The per-head differences raise a second question: how should a fixed memory budget be divided across layers and heads? TrimKV gives every head the same budget. Other methods adjust budgets using attention statistics, which have the same short-sightedness as attention-based eviction.
-
-DBTrimKV removes the allocation step. If retention scores are comparable across the whole model, allocation is just ranking: keep the highest-scoring tokens overall, and each head ends up with as much cache as it can use.
+Since heads differ so much, a fixed per-head budget wastes memory. If retention scores are comparable across the model, allocation is just ranking: keep the highest-scoring tokens overall.
 
 ![DBTrimKV scores every token in every layer and head, then keeps the top entries under a single global budget.|scale=1.0](./assets/method.png)
 
-Three changes make this work:
-
-- **Weight-tied retention gates.** Every layer and head has its own small gate, but the final projection that produces the score is shared by all of them, so scores are on a common scale:
-
-$$
-\beta_{\ell,h,t} = \sigma\!\left(\mathbf{w}_g^\top \mathrm{Proj}_{\ell,h}(\mathbf{x}_t) + b_g\right)
-$$
-
-- **A global capacity loss.** The gates are trained by distillation from the full-cache model, with a penalty on the total retained mass across all layers and heads instead of a separate penalty per head. The base model stays frozen. The gates add 0.43% to the parameter count of Qwen3-VL-8B.
-- **Global eviction.** At inference we score each cached entry by its predicted utility over the remaining decoding horizon and keep the top $M_{\mathrm{global}}$ entries. Heads now hold different numbers of tokens, so we store the cache in a paged-attention layout.
+- **Weight-tied gates.** Each layer and head has its own small gate, but the final scoring projection is shared, which puts scores on a common scale.
+- **Global capacity loss.** Gates are distilled from the full-cache model under one budget for the whole model. The base model stays frozen, and the gates add 0.43% parameters.
+- **Global eviction.** Keep the top $M_{\mathrm{global}}$ entries by predicted future utility, stored in a paged-attention layout.
 
 ## Results
 
-### Image and video reasoning
-
-We use Qwen3-VL-8B-Thinking on MMStar, MathVision, MMMU-Pro, VideoMME, VideoMMMU (two subsets) and VideoMathQA. The table reports average accuracy as a percentage of full-cache accuracy. The budget is the average number of tokens kept per head.
+**Image and video reasoning** (Qwen3-VL-8B-Thinking, 7 benchmarks). Average accuracy as a percentage of full-cache accuracy; the budget is the average number of tokens kept per head.
 
 | Budget | SnapKV | R-KV | AdaKV | Ada-Pyramid-KV | TrimKV | **DBTrimKV** |
 | ------ | ------ | ---- | ----- | -------------- | ------ | ------------ |
@@ -73,39 +51,20 @@ We use Qwen3-VL-8B-Thinking on MMStar, MathVision, MMMU-Pro, VideoMME, VideoMMMU
 | 512    | 52.6   | 57.3 | 60.0  | 55.7           | 92.9   | **103.7**    |
 | 256    | 44.4   | 50.6 | 47.5  | 46.1           | 84.8   | **101.5**    |
 | 128    | 35.6   | 39.3 | 37.3  | 37.9           | 68.1   | **98.3**     |
-| 64     | n/a    | n/a  | n/a   | n/a            | 51.9   | **81.4**     |
 
-DBTrimKV is above the full cache at budgets 256, 512 and 1024, and the gap to TrimKV widens as the budget shrinks.
+**Multi-turn dialogue** (MMDU, Qwen3-VL-4B-Instruct). DBTrimKV scores 114.5%, 108.3% and 104.1% of the full cache at budgets 512, 256 and 128, ahead of every baseline.
 
-### Multi-turn dialogue
-
-On MMDU with Qwen3-VL-4B-Instruct, a model has to reuse information from many turns earlier. The table reports the overall judge score as a percentage of the full-cache score.
-
-| Budget | SnapKV | R-KV | AdaKV | TrimKV | **DBTrimKV** |
-| ------ | ------ | ---- | ----- | ------ | ------------ |
-| 512    | 96.7   | 84.0 | 90.8  | 104.5  | **114.5**    |
-| 256    | 80.5   | 74.5 | 80.7  | 99.7   | **108.3**    |
-| 128    | 64.0   | 60.8 | 63.0  | 93.6   | **104.1**    |
-
-### Text-only reasoning and runtime
-
-On AIME24 with Qwen3-4B, DBTrimKV stays close to full-cache accuracy down to a budget of 256, where the other methods have dropped sharply. It is also faster than the full cache on long generations: with batch size 16 and a 16k context, the full cache runs out of memory at 32k generated tokens, and DBTrimKV does not.
+**Text-only reasoning and runtime.** On AIME24, DBTrimKV stays close to full-cache accuracy down to a budget of 256, and it decodes long generations faster than the full cache.
 
 ![Left: AIME24 accuracy against KV budget. Right: decoding time against generation length.|scale=0.9](./assets/aime_runtime.png)
 
-### Where does the budget go?
-
-The global ranking gives very uneven allocations. Capacity concentrates in a small set of heads, mostly in the middle layers. Visual tokens are kept early, while the model reads the image, and are evicted as decoding moves to text reasoning. The tokens that mark the start and end of the image stay in the cache throughout, which suggests the model uses them as compact anchors for the visual content.
+**Where the budget goes.** Capacity concentrates in a few mid-layer heads. Visual tokens are kept early and evicted once decoding turns to text reasoning.
 
 ![Tokens kept per attention head over a generation. Left: all tokens. Right: visual tokens.|scale=0.9](./assets/cache_usage.png)
 
-Removing the weight tying confirms that comparable scores are what make this work. On MathVision at budget 256, accuracy falls from 51.6 to 40.1 without tying, which is no better than fixed per-head budgets.
-
 ## Takeaway
 
-KV eviction is not only a way to save memory. When irrelevant context dilutes attention, removing it can improve generation. A shared scoring projection makes retention scores comparable across the model, and that turns token selection and budget allocation into a single global ranking.
-
-Code and checkpoints are available at [github.com/ngocbh/trimkv](https://github.com/ngocbh/trimkv).
+KV eviction is not only a way to save memory: removing irrelevant context can improve generation. Comparable retention scores turn token selection and budget allocation into a single global ranking.
 
 ---
 
