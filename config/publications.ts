@@ -21,6 +21,17 @@ export interface Publication {
 
 export const publications: Publication[] = [
   {
+    title: "Make Each Token Count: Towards Improving Long-Context Performance with KV Cache Eviction",
+    authors: "Ngoc Bui, Hieu Trung Nguyen, Arman Cohan, Rex Ying",
+    venue: "NeurIPS 2026",
+    page: "dbtrimkv",
+    code: "https://github.com/ngocbh/trimkv",
+    paper: "https://arxiv.org/abs/2605.09649",
+    abstract: "Full-cache attention is not always optimal in long contexts: irrelevant tokens dilute attention away from useful evidence. We introduce DBTrimKV, a KV cache eviction method that learns each token's future utility with lightweight retention gates whose final scoring projection is shared across all layers and heads. Comparable scores allow a single global eviction policy in which tokens from every layer, head, and modality compete for one memory budget. We also show theoretically that preferentially retaining useful tokens reduces attention dilution, and justify geometric retention as a query-agnostic proxy for future utility.",
+    impact: "DBTrimKV treats KV eviction as a way to improve long-context generation, not only to compress it. On image and video reasoning benchmarks it reaches up to 103.7% of full-cache accuracy with a small fraction of the KV memory, it outperforms full-cache inference on multi-turn visual dialogue at every budget tested, and it shows the largest gains over prior eviction and budget-allocation methods at low budgets.",
+    tags: [Tag.GenerativeModel, Tag.MultiModalFoundationModel],
+  },
+  {
     title: "Rethinking Reward Supervision: Rubric-Conditioned Self-Distillation",
     authors: "Siyi Gu, Jialin Chen, Sophia Zhou, Arman Cohan, Rex Ying",
     venue: "COLM 2026",
