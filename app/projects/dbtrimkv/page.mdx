@@ -1,0 +1,80 @@
+import { Authors, Badges } from '@/components/utils'
+
+# Make Each Token Count: Towards Improving Long-Context Performance with KV Cache Eviction
+
+<Authors
+  authors="Ngoc Bui, Yale University; Hieu Trung Nguyen, The Chinese University of Hong Kong; Arman Cohan, Yale University; Rex Ying, Yale University"
+/>
+
+<Badges
+  venue="NeurIPS 2026"
+  github="https://github.com/ngocbh/trimkv/"
+  arxiv="https://arxiv.org/abs/2605.09649"
+  pdf="https://arxiv.org/pdf/2605.09649"
+/>
+
+## TL;DR
+
+KV cache eviction is usually treated as lossy compression. We show that in long contexts the full cache is not the gold standard: irrelevant tokens dilute attention, so evicting the right ones can match or beat it.
+
+**DBTrimKV** learns a future-utility score for every cached token and ranks all tokens from all layers, heads and modalities under **one global memory budget**. It reaches 103.7% of full-cache accuracy on image and video reasoning with an average of 512 tokens per head.
+
+## Why the full cache is not always best
+
+Self-attention normalises over every cached token. Only a few are useful at each step, and the rest together can take most of the softmax mass. We call this **attention dilution** and show two things: it grows towards 1 as near-tie distractors accumulate, and any eviction rule that keeps useful tokens at a higher rate than distractors reduces it.
+
+![Left: accuracy against context length. Right: accuracy against KV budget at 64k context. The full cache (Vanilla) is not the best setting.|scale=0.9](./assets/dilution.png)
+
+## Which tokens are worth keeping?
+
+Eviction needs a token's future persistence, not its current attention. Under the full cache, most tokens fade quickly: only 13.8% are still attended (top-256) after 4,096 steps, and survival varies widely across heads. This supports the geometric retention score $\beta_i^{\,t-i}$ of [TrimKV](/projects/trimkv), which we also justify theoretically.
+
+![Left: fraction of tokens still attended after L steps. Right: survival per layer and head.|scale=0.8](./assets/survival.png)
+
+## DBTrimKV: one global budget
+
+Since heads differ so much, a fixed per-head budget wastes memory. If retention scores are comparable across the model, allocation is just ranking: keep the highest-scoring tokens overall.
+
+![DBTrimKV scores every token in every layer and head, then keeps the top entries under a single global budget.|scale=1.0](./assets/method.png)
+
+- **Weight-tied gates.** Each layer and head has its own small gate, but the final scoring projection is shared, which puts scores on a common scale.
+- **Global capacity loss.** Gates are distilled from the full-cache model under one budget for the whole model. The base model stays frozen, and the gates add 0.43% parameters.
+- **Global eviction.** Keep the top $M_{\mathrm{global}}$ entries by predicted future utility, stored in a paged-attention layout.
+
+## Results
+
+**Image and video reasoning** (Qwen3-VL-8B-Thinking, 7 benchmarks). Average accuracy as a percentage of full-cache accuracy; the budget is the average number of tokens kept per head.
+
+| Budget | SnapKV | R-KV | AdaKV | Ada-Pyramid-KV | TrimKV | **DBTrimKV** |
+| ------ | ------ | ---- | ----- | -------------- | ------ | ------------ |
+| 1024   | 58.0   | 68.8 | 73.4  | 73.6           | 97.0   | **103.3**    |
+| 512    | 52.6   | 57.3 | 60.0  | 55.7           | 92.9   | **103.7**    |
+| 256    | 44.4   | 50.6 | 47.5  | 46.1           | 84.8   | **101.5**    |
+| 128    | 35.6   | 39.3 | 37.3  | 37.9           | 68.1   | **98.3**     |
+
+**Multi-turn dialogue** (MMDU, Qwen3-VL-4B-Instruct). DBTrimKV scores 114.5%, 108.3% and 104.1% of the full cache at budgets 512, 256 and 128, ahead of every baseline.
+
+**Text-only reasoning and runtime.** On AIME24, DBTrimKV stays close to full-cache accuracy down to a budget of 256, and it decodes long generations faster than the full cache.
+
+![Left: AIME24 accuracy against KV budget. Right: decoding time against generation length.|scale=0.9](./assets/aime_runtime.png)
+
+**Where the budget goes.** Capacity concentrates in a few mid-layer heads. Visual tokens are kept early and evicted once decoding turns to text reasoning.
+
+![Tokens kept per attention head over a generation. Left: all tokens. Right: visual tokens.|scale=0.9](./assets/cache_usage.png)
+
+## Takeaway
+
+KV eviction is not only a way to save memory: removing irrelevant context can improve generation. Comparable retention scores turn token selection and budget allocation into a single global ranking.
+
+---
+
+## Citation
+
+```bibtex
+@article{bui2026make,
+  title={Make Each Token Count: Towards Improving Long-Context Performance with KV Cache Eviction},
+  author={Bui, Ngoc and Nguyen, Hieu Trung and Cohan, Arman and Ying, Rex},
+  journal={arXiv preprint arXiv:2605.09649},
+  year={2026}
+}
+```
