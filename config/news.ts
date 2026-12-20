@@ -6,6 +6,10 @@ export interface News {
 
 export const newsList: News[] = [
   {
+    date: "Dec, 2026",
+    content: "11 papers accepted at ICLR 2027: [Small-World LLMs](https://arxiv.org/abs/2610.12304), [AesCode](https://arxiv.org/abs/2610.18860), [RAP](https://arxiv.org/abs/2611.34298), [CrossDLM](https://arxiv.org/abs/2612.03006), [Kalman Delta Networks](https://arxiv.org/abs/2609.07816), [StepSafe](https://arxiv.org/abs/2610.20960), [Mind World Models](https://arxiv.org/abs/2611.27029), [Zatom-2](https://arxiv.org/abs/2610.11454), [KnitNet](https://arxiv.org/abs/2611.33812), and papers on benchmarking geographical temporal knowledge graph reasoning and hyperbolic residual connections. More details to come soon!"
+  },
+  {
     date: "Oct, 2026",
     content: "6 papers accepted at NeurIPS 2026: [DySta](https://arxiv.org/abs/2602.03983), [DBTrimKV](https://arxiv.org/abs/2605.09649), [MoRSE](https://arxiv.org/abs/2608.09251), [RWEFM](https://arxiv.org/abs/2609.25659), and papers on multi-table reasoning and hyperbolic language models. More details to come soon!"
   },

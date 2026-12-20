@@ -5,6 +5,7 @@ export interface Person {
   intro: string | null;
   homepage: string | null;
   photo: string | null;
+  position?: string;
 }
 
 export const peopleList = {
@@ -28,27 +29,6 @@ export const peopleList = {
   ],
 
   phds: [
-    {
-      name: "Tinglin Huang",
-      intro:
-        "My research interests revolve around computational biology, including macromolecule modeling and geometric deep learning on 3D molecular structure.",
-      homepage: "https://huangtinglin.github.io/",
-      photo: "/people/tinglin.png",
-    },
-    {
-      name: "Jialin Chen",
-      intro:
-        "My research focuses on advancing multimodal learning techniques to seamlessly integrate heterogeneous data modalities, with a focus on leveraging linguistic information to enhance graph representation learning. I also explore cutting-edge approaches to develop robust graph foundation models and scalable pretraining strategies, pushing the boundaries of AI’s ability to reason over complex and structured data. Alongside these directions, I’m also committed to advancing Trustworthy AI that aims to address the explainability and reliability concerns associated with large models (e.g., LLMs) and real-world applications.",
-      homepage: "https://cather-chen.github.io/",
-      photo: "/people/jialin.jpg",
-    },
-    {
-      name: "Weikang Qiu",
-      intro:
-        "My research focuses on the intersection of machine learning and neuroscience. The ultimate goal of my research is to transform humans - or at least himself - to AIs. This represents a pathway for humanity to transcend its biological limitations (e.g. immortality) and is the only way for modern humans to evolve. In addition to my academic pursuits, Weikang actively contributes to several open-source projects, such as Blender.",
-      homepage: "https://github.com/Boltzmachine",
-      photo: "/people/weikang.jpeg",
-    },
     {
       name: "Ngoc Bui",
       intro:
@@ -88,6 +68,12 @@ export const peopleList = {
       homepage: "https://gaoxin492.github.io/",
       photo: "/people/xin.png",
     },
+    {
+      name: "Antonia Panescu",
+      intro: "My research aims to build AI systems that can not only understand biology, but design and ultimately control it. So far, I have combined inference-time search, multitask pretraining and physics-informed constraints to build generative models for biomolecular design. I am now interested in a deeper question: how to integrate reasoning on top of the representations learned by biological foundation models, enabling AI to reason from the molecular interactions between a drug and its target to their effects on whole cells, tissues and even patients.",
+      homepage: "https://antonia-panescu.github.io/",
+      photo: "/people/antonia.jpg",
+    },
   ],
   masters_and_undergrad: [
     // {
@@ -106,12 +92,6 @@ export const peopleList = {
     //   name: "Haolan Zuo",
     //   intro: null,
     //   homepage: null,
-    //   photo: null,
-    // },
-    // {
-    //   name: "Rishabh Anand",
-    //   intro: null,
-    //   homepage: "https://rish-16.github.io/",
     //   photo: null,
     // },
     {
@@ -145,19 +125,61 @@ export const peopleList = {
       photo: "/people/mike.png",
     },
   ],
-  alumni: [
-    {
-      name: "Menglin Yang",
-      intro:
-        "I was a postdoctoral researcher. Geometry has always been playing an instrumental role driving scientific discovery. In the era of foundation models and LLM, geometry helps us understand the underlying structures in data, enabling better data perception, modeling, and reasoning. My current research focuses on hyperbolic machine learning methods and their applications, with a particular interest in large language models (LLM), Transformers, recommendation systems, and AI for Science (AI4SCI).",
-      homepage: "https://facultyprofiles.hkust-gz.edu.cn/faculty-personal-page?id=509",
-      photo: "/people/menglin.jpg",
-    },
-    {
-      name: "Borui Wang",
-      intro: "I was a CS Ph.D. Student working on large language models, natural language processing and machine learning. My main research directions are in large language models, LLM-powered reinforcement learning, knowledge and logical reasoning, neuro-symbolic reasoning, graph neural networks, multimodal language grounding, and applications of LLMs and deep learning in quantitative finance and financial technology.",
-      homepage: "https://borui-wang.github.io/",
-      photo: "/people/borui.jpg",
-    },
-  ],
+  alumni: {
+    postdocs: [
+      {
+        name: "Menglin Yang",
+        position: "Assistant Professor at HKUST (Guangzhou)",
+        intro: null,
+        homepage: "https://facultyprofiles.hkust-gz.edu.cn/faculty-personal-page?id=509",
+        photo: "/people/menglin.jpg",
+      },
+    ],
+    phds: [
+      {
+        name: "Tinglin Huang",
+        position: "Research Scientist at ByteDance Seed",
+        intro: null,
+        homepage: "https://huangtinglin.github.io/",
+        photo: "/people/tinglin.png",
+      },
+      {
+        name: "Jialin Chen",
+        position: "Research Scientist at Google",
+        intro: null,
+        homepage: "https://cather-chen.github.io/",
+        photo: "/people/jialin.jpg",
+      },
+      {
+        name: "Weikang Qiu",
+        position: "AI Researcher at Collov Labs",
+        intro: null,
+        homepage: "https://github.com/Boltzmachine",
+        photo: "/people/weikang.jpeg",
+      },
+      {
+        name: "Borui Wang",
+        position: "Quantitative Researcher at Two Sigma",
+        intro: null,
+        homepage: "https://borui-wang.github.io/",
+        photo: "/people/borui.jpg",
+      },
+    ],
+    masters_and_undergrad: [
+      {
+        name: "Rishabh Anand",
+        position: "PhD Student at MIT",
+        intro: null,
+        homepage: "https://rish-16.github.io/",
+        photo: null,
+      },
+      {
+        name: "Neil He",
+        position: "PhD Student at UIUC",
+        intro: null,
+        homepage: "https://heneil.github.io/",
+        photo: null,
+      },
+    ],
+  },
 };

@@ -23,12 +23,29 @@ export default function PeoplePage() {
         text={"Master/Undergrad Students"}
       />
 
-      {peopleList.alumni.length > 0 && (
-        <>
-          <Divider />
-          <ExpandOtherPeople people={peopleList.alumni} text={"Alumni"} />
-        </>
-      )}
+      <Divider />
+      <div className="p-8">
+        <h1 className="text-4xl font-bold mb-4">Alumni</h1>
+        <AlumniGroup people={peopleList.alumni.postdocs} text={"Postdocs"} />
+        <AlumniGroup people={peopleList.alumni.phds} text={"PhD Students"} />
+        <AlumniGroup
+          people={peopleList.alumni.masters_and_undergrad}
+          text={"Master/Undergrad Students"}
+        />
+      </div>
+    </div>
+  );
+}
+
+function AlumniGroup({ text, people }: { text: string; people: Person[] }) {
+  if (people.length === 0) return null;
+
+  return (
+    <div className="mb-6">
+      <h2 className="text-2xl font-semibold mb-2">{text}</h2>
+      <ul className="list-disc list-inside">
+        {people.map((person) => ExpandOtherPerson(person))}
+      </ul>
     </div>
   );
 }
@@ -66,14 +83,18 @@ function ExpandOtherPeople({
 }
 
 function ExpandOtherPerson(person: Person) {
-  if (person.homepage) {
-    return (
-      <li key={person.name}>
+  return (
+    <li key={person.name}>
+      {person.homepage ? (
         <Link href={person.homepage}>{person.name}</Link>
-      </li>
-    );
-  }
-  return <li key={person.name}>{person.name}</li>;
+      ) : (
+        person.name
+      )}
+      {person.position && (
+        <span className="text-default-500"> — {person.position}</span>
+      )}
+    </li>
+  );
 }
 
 function PersonCard(person: Person) {
